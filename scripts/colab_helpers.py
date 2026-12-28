@@ -19,15 +19,20 @@ KAGGLE_DATASET = "mahmoudgafar22/ealpr-master"
 
 def check_gpu(require_gpu: bool = True):
     """Print GPU info and verify CUDA. Raises if no GPU and require_gpu is True."""
+    import shutil
+
     import torch
 
-    out = subprocess.run(
-        ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    print(out.stdout.strip() or out.stderr.strip())
+    if shutil.which("nvidia-smi"):
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        print(out.stdout.strip() or out.stderr.strip())
+    else:
+        print("nvidia-smi not found: this runtime has no GPU.")
     ok = torch.cuda.is_available()
     print("torch", torch.__version__, "| cuda available:", ok)
     if require_gpu and not ok:
