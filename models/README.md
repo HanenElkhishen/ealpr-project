@@ -6,8 +6,8 @@ Required bundle (from `02_ARCHITECTURE.md`):
 
 - `ealpr_plate_detector_v1.pt`
 - `ealpr_char_detector_v1.pt`
-- `ealpr_char_classifier_v1.pt` (waiting for Notebook 04)
-- `ealpr_char_classes.json` (must match classifier class order: 17 Arabic letters + 10 Arabic-Indic digits; waiting for Notebook 04)
+- `ealpr_char_classifier_v1.pt`
+- `ealpr_char_classes.json` (must match classifier class order: 17 Arabic letters + 10 Arabic-Indic digits)
 - `ealpr_*_v1_metrics.json`
 - `README.md` (this file)
 
@@ -32,7 +32,9 @@ Required bundle (from `02_ARCHITECTURE.md`):
 
 ### Character classifier (`ealpr_char_classifier_v1.pt`)
 
-- Pending Notebook 04. Class mapping file `ealpr_char_classes.json` will be copied from the same run and checked against `model.names` order before inference.
+- Run: `char_classifier_v1_20261228_170443` (Colab T4, YOLOv8n-cls, 27 classes, epochs max 30, patience 8, `imgsz=160`, best.pt).
+- Recorded metrics: Top-1 0.9951, Top-5 0.9989, `epochs_ran` 18.
+- Class mapping `ealpr_char_classes.json` was copied from the same run; `model.names` order (after stripping the `NN_` folder prefix) matches the JSON (verified locally on 2026-12-28).
 
 Metrics above are validation metrics from training runs, not accuracy on external test images.
 
