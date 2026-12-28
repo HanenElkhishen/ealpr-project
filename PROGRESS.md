@@ -1,7 +1,7 @@
 # Progress
 
 ## Current gate
-Gate B — dataset audit and Colab notebook preparation. Files ready; waiting for the user to run notebook 01 in Colab and reply APPROVED before training.
+Gate C — training notebooks 02–04 (approved by user on 2026-12-28). Gate B approved after notebook 01 ran and `reports/stage1_audit/` was committed (`b8fa1b5`).
 
 ## Approved decisions
 - Repository: https://github.com/HanenElkhishen/ealpr-project
@@ -29,7 +29,14 @@ Gate B — dataset audit and Colab notebook preparation. Files ready; waiting fo
 - Stage 0 setup: `.venv` (Python 3.11.9), package structure, `.gitignore`, `.env.example`, `models/README.md`.
 - Emergency plan accepted.
 
-## Gate B — files prepared (not yet run in Colab)
+## Gate B — approved (2026-12-28)
+- Notebook 01 ran in Colab; reports committed and pushed at `b8fa1b5` (`reports/stage1_audit/`). `plate_splits.csv` and audit report are locked; do not regenerate the split.
+- Audit numbers: 2087 vehicle images, 2087 labels, 2143 boxes, 0 invalid label lines, 51 multi-box files; 2069 plate crops; 1983 char label files (1952 valid, 10636 boxes, 5 empty, 1 invalid line `1981_license_plate_1.txt:7`); 72 plate crops without char labels; 10505 char crops parsed; 27 classes; rare class `٠` = 1 crop (plate `1981` forced to train).
+- Splits: seed 42, 1840 groups, train 1670 / val 417 plate ids, 2087 rows, overlap 0. Duplicates: 4154 hashed, 2 unreadable, 59 exact pairs, 441 near pairs.
+- Prepared: plate detector 1670/417; char detector 1584/406 (79 skipped); char classifier 8286/2219. `yarms`: `plate_data.yaml` 1 class `license_plate`, `char_data.yaml` 1 class `char`; `ealpr_char_classes.json` 27 classes in classes.txt order.
+- Gate C fix before training: classifier class folders renamed to `NN_<class>` (e.g. `00_أ` ... `26_٩`) because Ultralytics/ImageFolder sorts folder names lexicographically, which would not match classes.txt order (`ھ` and digits). `colab_helpers.ordered_classifier_names` strips the prefix before comparing with `ealpr_char_classes.json`. Split and audit report are unchanged.
+
+## Gate B — files prepared (initially)
 - `scripts/audit_and_split.py` — dataset audit, leakage-safe split (seed 42, grouped by source plate, near-duplicate dhash merge, rare-class plates forced to train), builds plate detector, character detector, and character classifier datasets, writes reports and `ealpr_char_classes.json`. Supports `--splits-from` to rebuild from the committed split.
 - `scripts/colab_helpers.py` — GPU check, repo clone/pull, dataset download (kagglehub / Kaggle Secrets / zip), dataset rebuild.
 - `notebooks/01_dataset_audit_and_splits.ipynb` — Gate B notebook (GPU check, download, audit, split, build, zip reports).
@@ -55,6 +62,11 @@ Gate B — dataset audit and Colab notebook preparation. Files ready; waiting fo
 - Local reference counts (GitHub tree, not a project run): 2087 vehicle images, 2088 vehicle label files including `classes.txt`, 2069 plate crops, 10505 character crops, 1984 character label files including `classes.txt`, 27 classes. Character class `٠` appears once.
 - Notebooks clone the repo from GitHub, so Gate B work is committed and pushed before Colab runs.
 
+## Gate C — in progress (approved 2026-12-28)
+- User runs notebooks 02, 03, 04 in Colab with T4 GPU in this order: `02_train_plate_detector.ipynb`, `03_train_char_detector.ipynb`, `04_train_char_classifier.ipynb`.
+- Required artifacts in local `models/`: `ealpr_plate_detector_v1.pt`, `ealpr_char_detector_v1.pt`, `ealpr_char_classifier_v1.pt`, `ealpr_char_classes.json`, and the three `*_metrics.json` files.
+- Do not regenerate the split; `plate_splits.csv` and audit report stay exactly as pushed.
+
 ## Blockers and next permitted task
-- User runs notebook 01 in Colab with T4 GPU, downloads `ealpr_stage1_reports.zip`, unzips into `reports/stage1_audit/`, commits and pushes, and reports the actual audit output.
-- Next permitted task: Gate C (training notebooks 02–04) only after Gate B is approved.
+- Waiting for notebook 02–04 outputs and artifacts.
+- Next gate after Gate C review: Gate D (local Streamlit app) only after approval.

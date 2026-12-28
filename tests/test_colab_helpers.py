@@ -94,6 +94,26 @@ def test_assert_classifier_classes_rejects_wrong_order_or_count():
         ch.assert_classifier_classes({0: "أ", 1: "ب"}, ["أ", "ج"])
 
 
+def test_assert_classifier_classes_accepts_index_prefixed_folders():
+    ch = load_helpers()
+    ch.assert_classifier_classes({0: "00_أ", 1: "01_ب", 2: "18_١"}, ["أ", "ب", "١"])
+    with pytest.raises(AssertionError):
+        ch.assert_classifier_classes({0: "01_ب", 1: "00_أ"}, ["أ", "ب"])
+
+
+def test_index_prefixed_classifier_folders_sort_in_json_order():
+    ch = load_helpers()
+    classes = json.loads(
+        (ROOT / "reports" / "stage1_audit" / "char_classes" / "ealpr_char_classes.json").read_text(
+            encoding="utf-8"
+        )
+    )["classes"]
+    assert len(classes) == 27
+    dirs = [f"{i:02d}_{c}" for i, c in enumerate(classes)]
+    assert sorted(dirs) == dirs, "lexicographic folder sort must equal ealpr_char_classes.json order"
+    ch.assert_classifier_classes(dict(enumerate(dirs)), classes)
+
+
 def _notebook_source(name: str) -> str:
     nb = json.loads((ROOT / "notebooks" / name).read_text(encoding="utf-8"))
     return "\n".join("".join(c["source"]) for c in nb["cells"])

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -154,11 +155,21 @@ def download_dataset(require_dataset: bool = True) -> Path | None:
     )
 
 
+_CLASS_DIR_PREFIX = re.compile(r"^\d+_")
+
+
+def _strip_class_prefix(name: str) -> str:
+    """Remove the NN_ index prefix from a classifier folder class name."""
+    return _CLASS_DIR_PREFIX.sub("", str(name), count=1)
+
+
 def ordered_classifier_names(model_names) -> list[str]:
-    """Return the classifier class names in class-index order."""
+    """Return the classifier class names in class-index order, without the NN_ folder prefix."""
     if isinstance(model_names, dict):
-        return [model_names[k] for k in sorted(model_names, key=lambda k: int(k))]
-    return list(model_names)
+        names = [model_names[k] for k in sorted(model_names, key=lambda k: int(k))]
+    else:
+        names = list(model_names)
+    return [_strip_class_prefix(n) for n in names]
 
 
 def assert_classifier_classes(model_names, expected_classes: list[str]) -> None:

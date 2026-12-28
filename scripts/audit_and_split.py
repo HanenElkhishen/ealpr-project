@@ -601,6 +601,9 @@ def build_training_data(out_dir: Path, data: dict, splits: dict, char_classes: l
     plate_root = out_dir / "yolo_plate"
     char_root = out_dir / "yolo_char"
     cls_root = out_dir / "classifier"
+    # Class folders carry a zero-padded index prefix so Ultralytics/ImageFolder
+    # (which sorts folder names lexicographically) keeps the classes.txt order.
+    cls_dir_names = {c: f"{i:02d}_{c}" for i, c in enumerate(char_classes)}
     for d in (plate_root, char_root, cls_root):
         if d.exists():
             shutil.rmtree(d)
@@ -664,7 +667,7 @@ def build_training_data(out_dir: Path, data: dict, splits: dict, char_classes: l
         if split not in ("train", "val"):
             continue
         for src, symbol in items:
-            dst = cls_root / split / symbol / src.name
+            dst = cls_root / split / cls_dir_names[symbol] / src.name
             if not copy_file(src, dst):
                 stats["classifier"]["skipped_unreadable"] += 1
                 continue

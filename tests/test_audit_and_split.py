@@ -152,8 +152,13 @@ def test_audit_split_and_build(tmp_path):
         assert ids == {"0"}
     cls_imgs = list((out / "classifier").rglob("*.png"))
     assert len(cls_imgs) == 16
-    train_cls_dirs = [d.name for d in (out / "classifier" / "train").iterdir()]
-    assert set(train_cls_dirs) >= {"أ", "ب", "١", "٠"}
+    # classifier class folders carry the NN_ index prefix so lexicographic sort == classes.txt order
+    train_cls_dirs = sorted(d.name for d in (out / "classifier" / "train").iterdir())
+    assert train_cls_dirs == ["00_أ", "01_ب", "17_٠", "18_١"]
+    val_dir = out / "classifier" / "val"
+    if val_dir.exists():
+        all_cls_dirs = sorted(d.name for d in val_dir.iterdir())
+        assert set(all_cls_dirs) <= set(train_cls_dirs)
 
     # rebuild from existing split file produces the same split
     res2 = run_script(
