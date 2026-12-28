@@ -1,0 +1,17 @@
+{
+  "model": "char_detector",
+  "artifact": "ealpr_char_detector_v1.pt",
+  "weights_source": "/content/drive/MyDrive/ealpr_runs/char_detector_v1_20261228_162432/weights/best.pt",
+  "metrics": {
+    "metrics/precision(B)": 0.9741717193827444,
+    "metrics/recall(B)": 0.9791574279379157,
+    "metrics/mAP50(B)": 0.9772020717131381,
+    "metrics/mAP50-95(B)": 0.7034600238838322,
+    "fitness": 0.7034600238838322
+  },
+  "epochs_ran": 40,
+  "ultralytics": "8.4.264",
+  "torch": "2.14.1+cu130",
+  "seed": 42,
+  "date": "2026-12-28T16:39:49"
+}

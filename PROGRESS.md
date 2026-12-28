@@ -1,7 +1,7 @@
 # Progress
 
 ## Current gate
-Gate C — training notebooks 02–04 (approved by user on 2026-12-28). Gate B approved after notebook 01 ran and `reports/stage1_audit/` was committed (`b8fa1b5`).
+Gate D — local recognition pipeline, SQLite, Streamlit, Telegram bot, and Groq AI Review are built (user asked to start in parallel with Notebook 04 on 2026-12-28). Gate C is still open only for the character classifier artifact (`ealpr_char_classifier_v1.pt` + `ealpr_char_classes.json`). Gate B approved after notebook 01 ran and `reports/stage1_audit/` was committed (`b8fa1b5`).
 
 ## Approved decisions
 - Repository: https://github.com/HanenElkhishen/ealpr-project
@@ -65,10 +65,31 @@ Gate C — training notebooks 02–04 (approved by user on 2026-12-28). Gate B a
 ## Gate C — in progress (approved 2026-12-28)
 - Notebook 02 (plate detector) ran in Colab on T4. Actual metrics: Precision 0.9924, Recall 0.9907, mAP50 0.9895, mAP50-95 0.8986 (from `models/ealpr_plate_detector_v1_metrics.json`, run `plate_detector_v1_20261228_154141`). `models/ealpr_plate_detector_v1.pt` downloaded (6,493,418 bytes).
 - Bug found in the metrics export: `epochs_ran` used `len(results.curves)`, which counts metric keys (4), not epochs. Fixed in notebooks 02, 03, 04 with `colab_helpers.count_epochs(RUN / "results.csv")` (rows minus header). The local `ealpr_plate_detector_v1_metrics.json` still has `epochs_ran: 4` until the real epoch count from the run's `results.csv` is confirmed. No retraining, split and audit report unchanged.
+- Notebook 03 (character detector) ran in Colab on T4. Actual metrics: Precision 0.9742, Recall 0.9792, mAP50 0.9772, mAP50-95 0.7035, `epochs_ran: 40` (from `models/ealpr_char_detector_v1_metrics.json`, run `char_detector_v1_20261228_162432`). `models/ealpr_char_detector_v1.pt` downloaded.
 - User runs notebooks 02, 03, 04 in Colab with T4 GPU in this order: `02_train_plate_detector.ipynb`, `03_train_char_detector.ipynb`, `04_train_char_classifier.ipynb`.
 - Required artifacts in local `models/`: `ealpr_plate_detector_v1.pt`, `ealpr_char_detector_v1.pt`, `ealpr_char_classifier_v1.pt`, `ealpr_char_classes.json`, and the three `*_metrics.json` files.
 - Do not regenerate the split; `plate_splits.csv` and audit report stay exactly as pushed.
 
+## Gate D — built in parallel with Notebook 04 (2026-12-28)
+- Scope requested by user: full recognition pipeline with a clear classifier interface, SQLite storage, Streamlit (Read Plate, History, Dashboard & How It Works), separate Telegram bot on the same recognition service (`/start`, photo, `/last`, `/stats`), optional Groq AI Review button on the plate crop, tests with fake models (no Telegram or Groq calls), pytest + ruff, commit + push.
+- Files: `app.py`, `.streamlit/config.toml`, `requirements.txt`, `src/ealpr/config.py`, `src/ealpr/utils/image_validation.py`, `src/ealpr/vision/{detections,detectors,character_classifier,model_loader,pipeline}.py`, `src/ealpr/data/{database,repository}.py`, `src/ealpr/services/{recognition_service,record_service,analytics_service,ai_review_service}.py`, `src/ealpr/integrations/telegram_bot.py`, `src/ealpr/ui/{common,read_plate,history,dashboard}.py`, `scripts/run_telegram_bot.py`, tests `tests/conftest.py` and `tests/test_{image_validation,pipeline,database,recognition_service,ai_review,telegram_bot}.py`.
+- Pipeline: plate detector -> highest-confidence plate (warning `multiple_plates_detected` when several) -> 5% plate crop -> character detector -> dedup (IoU >= 0.5) -> 5% char crops -> classifier -> order (`left_to_right` default) -> join. `overall_confidence` stays `None`. Statuses: `success`, `low_confidence` (no characters or a character confidence below 0.5), `no_plate`, `error`.
+- Classifier interface: `CharacterClassifier` protocol (`classify(crop) -> (character, confidence)`). `YoloCharacterClassifier` checks `model.names` (after stripping `NN_` prefix) equals `ealpr_char_classes.json` before use. While `ealpr_char_classifier_v1.pt` or `ealpr_char_classes.json` is missing, the app shows the missing files and records `error` with a clear `ModelBundleError` message.
+- Thresholds/order fixed in `config.py` (tune on validation only; not yet validated on real images): plate conf 0.25, char detection conf 0.25, char classifier conf 0.50, crop margin 5%, dedup IoU 0.5, char order `left_to_right` (must be checked on labelled Egyptian plates).
+- SQLite: `database/ealpr.db`, WAL mode, table `recognition_records` with `record_id, image_path, image_hash, original_filename, annotated_image_path, plate_crop_path, plate_number, plate_bbox, characters_json, warnings_json, overall_confidence, status, error_message, source, created_at, model_version, processing_ms, correct_plate, ai_status, ai_explanation, ai_model`. Every attempt is inserted (invalid upload, pipeline failure, no plate, low confidence, success).
+- Images saved in `data/app_images/<record_id>_{original,annotated,plate}.jpg` (not committed).
+- Groq AI Review: only the plate crop is resized to max 1280 px wide JPEG and sent; record is saved first and updated in place via `update_ai_review`; plate text/status never change. `GROQ_TIMEOUT_SECONDS=90`, `GROQ_MAX_RETRIES=2`, `temperature=0.2`, `max_completion_tokens=256`, `reasoning_effort=none`; retries only timeout/network/5xx (short backoff); 429 uses Retry-After only if <= 60 s else `ai_status=rate_limited`; auth/model/validation errors are not retried; `ai_status` is `completed|failed|rate_limited|not_configured|not_available`, not a record status.
+- Telegram bot: pure `urllib` long polling, token from `TELEGRAM_BOT_TOKEN`, chat allowlist from `TELEGRAM_ALLOWED_CHAT_IDS`; calls `RecognitionService.recognize_bytes(..., source="telegram")`; replies with the annotated image when available; runs separately with `python scripts/run_telegram_bot.py`.
+- Streamlit: `streamlit run app.py` (3 pages, sidebar integration status). Upload max 10 MB; processing runs only on the `Read Plate` button click and the result is kept in session state, so reruns do not save duplicate records. Dashboard reads real counts from SQLite and real metrics JSON files if present.
+- Local checks run: `pytest tests -q` -> `70 passed`; `ruff check src tests app.py scripts` -> `All checks passed!`; Streamlit page smoke test via `streamlit.testing.v1.AppTest` for all 3 pages plus `app.py` (no exceptions; Read Plate shows missing classifier weights warning); `streamlit run app.py` health endpoint returned `ok` and the preview rendered `Read Plate`.
+- Not yet checked: real YOLO inference (torch/ultralytics not installed locally yet), real classifier weights, real Telegram call, real Groq call.
+
+## Commands run and results (local, Gate D)
+- `.venv/Scripts/python.exe -m pytest tests -q` -> `70 passed`.
+- `.venv/Scripts/python.exe -m ruff check src tests app.py scripts` -> `All checks passed!`.
+- `streamlit` 1.69.0 installed in `.venv`; `.venv/Scripts/python.exe -m streamlit run app.py --server.headless true --server.address 127.0.0.1 --server.port 8501` -> `/_stcore/health` returned `ok`.
+
 ## Blockers and next permitted task
-- Waiting for notebook 02–04 outputs and artifacts.
-- Next gate after Gate C review: Gate D (local Streamlit app) only after approval.
+- Waiting for Notebook 04 (character classifier) output and local `models/ealpr_char_classifier_v1.pt` and `models/ealpr_char_classes.json`.
+- Install runtime models dependency (`pip install -r requirements.txt`) to load YOLO on CPU and test real inference on validation images.
+- Next steps after classifier weights: test pipeline on validation images, verify character ordering on labelled plates, then Gate E (Telegram + Groq real calls).

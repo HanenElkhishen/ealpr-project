@@ -1,0 +1,17 @@
+{
+  "model": "plate_detector",
+  "artifact": "ealpr_plate_detector_v1.pt",
+  "weights_source": "/content/drive/MyDrive/ealpr_runs/plate_detector_v1_20261228_154141/weights/best.pt",
+  "metrics": {
+    "metrics/precision(B)": 0.9923886794518069,
+    "metrics/recall(B)": 0.9907192575406032,
+    "metrics/mAP50(B)": 0.9894649615156683,
+    "metrics/mAP50-95(B)": 0.8986415987886722,
+    "fitness": 0.8986415987886722
+  },
+  "epochs_ran": 4,
+  "ultralytics": "8.4.264",
+  "torch": "2.14.1+cu130",
+  "seed": 42,
+  "date": "2026-12-28T16:14:13"
+}
