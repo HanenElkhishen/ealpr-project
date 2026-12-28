@@ -93,15 +93,14 @@ def download_dataset(require_dataset: bool = True) -> Path | None:
         return root
     DATASET_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1) kagglehub
+    # 1) kagglehub: a successful download is final; no Kaggle secrets are needed after it
     try:
         import kagglehub
 
         p = kagglehub.dataset_download(KAGGLE_DATASET)
-        root = find_dataset_root(p)
-        if root:
-            print("Dataset ready via kagglehub:", root)
-            return root
+        root = find_dataset_root(p) or Path(p)
+        print("Dataset ready via kagglehub:", root)
+        return root
     except Exception as exc:  # noqa: BLE001 - keep trying other options
         print("kagglehub not usable:", type(exc).__name__, str(exc)[:200])
 
@@ -153,6 +152,25 @@ def download_dataset(require_dataset: bool = True) -> Path | None:
         "MyDrive/ealpr/ealpr-master.zip.\n"
         "  C) Upload the zip with the Colab Files panel and name it /content/ealpr-master.zip."
     )
+
+
+def ordered_classifier_names(model_names) -> list[str]:
+    """Return the classifier class names in class-index order."""
+    if isinstance(model_names, dict):
+        return [model_names[k] for k in sorted(model_names, key=lambda k: int(k))]
+    return list(model_names)
+
+
+def assert_classifier_classes(model_names, expected_classes: list[str]) -> None:
+    """Fail loudly if the trained classifier class order differs from ealpr_char_classes.json."""
+    got = ordered_classifier_names(model_names)
+    expected = list(expected_classes)
+    if got != expected:
+        raise AssertionError(
+            "Classifier class order mismatch.\n"
+            f"model.names : {got}\n"
+            f"json classes: {expected}"
+        )
 
 
 def rebuild_datasets(

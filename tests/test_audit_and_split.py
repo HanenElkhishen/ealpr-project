@@ -133,6 +133,23 @@ def test_audit_split_and_build(tmp_path):
     assert len(plate_imgs) == 6  # 0007 has no label
     char_imgs = list((out / "yolo_char" / "images").rglob("*.png"))
     assert len(char_imgs) == 6
+
+    # character detector has exactly one class: char (the 27 classes belong to the classifier)
+    char_yaml_text = (out / "yolo_char" / "data.yaml").read_text(encoding="utf-8")
+    assert "nc: 1" in char_yaml_text
+    assert "0: char" in char_yaml_text
+    assert "27" not in char_yaml_text
+    char_label_files = list((out / "yolo_char" / "labels").rglob("*.txt"))
+    assert len(char_label_files) == 6
+    for lbl in char_label_files:
+        ids = {line.split()[0] for line in lbl.read_text(encoding="utf-8").splitlines() if line.strip()}
+        assert ids == {"0"}, f"char detector label must use class 0 only: {lbl}"
+    plate_yaml_text = (out / "yolo_plate" / "data.yaml").read_text(encoding="utf-8")
+    assert "nc: 1" in plate_yaml_text
+    assert "0: license_plate" in plate_yaml_text
+    for lbl in (out / "yolo_plate" / "labels").rglob("*.txt"):
+        ids = {line.split()[0] for line in lbl.read_text(encoding="utf-8").splitlines() if line.strip()}
+        assert ids == {"0"}
     cls_imgs = list((out / "classifier").rglob("*.png"))
     assert len(cls_imgs) == 16
     train_cls_dirs = [d.name for d in (out / "classifier" / "train").iterdir()]

@@ -634,7 +634,8 @@ def build_training_data(out_dir: Path, data: dict, splits: dict, char_classes: l
             )
             stats["plate_detector"][split] += 1
 
-    # 2) character detector dataset
+    # 2) character detector dataset (one class only: 0 = char)
+    #    The 27 character classes belong only to the character classifier.
     for pid, plates in data["plates_by_id"].items():
         split = plate_split.get(pid)
         if split not in ("train", "val"):
@@ -652,7 +653,7 @@ def build_training_data(out_dir: Path, data: dict, splits: dict, char_classes: l
                 continue
             dst_lbl.parent.mkdir(parents=True, exist_ok=True)
             dst_lbl.write_text(
-                "\n".join(f"{int(b[0])} {b[1]:.6f} {b[2]:.6f} {b[3]:.6f} {b[4]:.6f}" for b in boxes) + "\n",
+                "\n".join(f"0 {b[1]:.6f} {b[2]:.6f} {b[3]:.6f} {b[4]:.6f}" for b in boxes) + "\n",
                 encoding="utf-8",
             )
             stats["char_detector"][split] += 1
@@ -681,14 +682,14 @@ def build_training_data(out_dir: Path, data: dict, splits: dict, char_classes: l
     plate_yaml = plate_root / "data.yaml"
     plate_yaml.write_text(
         f"path: {plate_root.as_posix()}\ntrain: images/train\nval: images/val\n"
-        f"names:\n  0: license_plate\n",
+        f"nc: 1\nnames:\n  0: license_plate\n",
         encoding="utf-8",
     )
-    names_lines = "\n".join(f"  {i}: {json.dumps(c, ensure_ascii=False)}" for i, c in enumerate(char_classes))
+    # character detector: exactly one class (char). The 27 classes are for the classifier only.
     char_yaml = char_root / "data.yaml"
     char_yaml.write_text(
         f"path: {char_root.as_posix()}\ntrain: images/train\nval: images/val\n"
-        f"nc: {len(char_classes)}\nnames:\n{names_lines}\n",
+        "nc: 1\nnames:\n  0: char\n",
         encoding="utf-8",
     )
 
