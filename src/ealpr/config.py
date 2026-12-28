@@ -82,9 +82,11 @@ class Settings:
     char_cls_conf_threshold: float = 0.50
     crop_margin: float = 0.05
     char_dedup_iou: float = 0.50
-    # Character reading order: "left_to_right" or "right_to_left".
-    # Default fits the x-ascending reconstruction; verify against labelled examples.
-    char_order: str = "left_to_right"
+    # Character reading order for Egyptian plates:
+    # - "egyptian" (default): letters right-to-left (right block), then digits left-to-right
+    # - "left_to_right": leftmost box first for every character
+    # - "right_to_left": rightmost box first for every character
+    char_order: str = "egyptian"
     min_plate_chars: int = 2
     max_plate_chars: int = 10
 

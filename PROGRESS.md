@@ -1,7 +1,7 @@
 # Progress
 
 ## Current gate
-Gate D — local recognition pipeline, SQLite, Streamlit, Telegram bot, and Groq AI Review are built (user asked to start in parallel with Notebook 04 on 2026-12-28). Gate C is still open only for the character classifier artifact (`ealpr_char_classifier_v1.pt` + `ealpr_char_classes.json`). Gate B approved after notebook 01 ran and `reports/stage1_audit/` was committed (`b8fa1b5`).
+Gate C complete (all three models + class mapping in `models/`, Notebook 04 finished: top1 0.9951, top5 0.9989, epochs_ran 18). Gate D built and verified with real models by the user's review, not yet approved. Next: Gate E (real Telegram + Groq) after explicit `APPROVED`. Gate B approved after notebook 01 ran and `reports/stage1_audit/` was committed (`b8fa1b5`).
 
 ## Approved decisions
 - Repository: https://github.com/HanenElkhishen/ealpr-project
@@ -89,7 +89,23 @@ Gate D — local recognition pipeline, SQLite, Streamlit, Telegram bot, and Groq
 - `.venv/Scripts/python.exe -m ruff check src tests app.py scripts` -> `All checks passed!`.
 - `streamlit` 1.69.0 installed in `.venv`; `.venv/Scripts/python.exe -m streamlit run app.py --server.headless true --server.address 127.0.0.1 --server.port 8501` -> `/_stcore/health` returned `ok`.
 
+## Gate C/D real verification (2026-12-28)
+- Artifacts present: `ealpr_plate_detector_v1.pt`, `ealpr_char_detector_v1.pt`, `ealpr_char_classifier_v1.pt`, `ealpr_char_classes.json`, three metrics JSON files. torch 2.16.0 + ultralytics 8.4.264 installed in `.venv`.
+- `model.names` order (prefix stripped) matches `ealpr_char_classes.json` (27 classes): PASS.
+- Real validation evaluation script: `scripts/evaluate_validation.py`. Dataset downloaded from Kaggle `mahmoudgafar22/ealpr-master` with kagglehub (cache outside repo). Split unchanged.
+- Evaluated 380 / 417 val plates (excluded: 15 multi-box vehicle labels, 21 without char labels, 1 unreadable image `2018`).
+- Pipeline exact-match: 345/380 = 90.79%; success 373, low_confidence 7, no_plate 0. Plate detection recall 100% at conf 0.25. Low-confidence flag (cls < 0.50) flagged 7 plates, all wrong, 0 correct.
+- Errors (35): extra_char 17 (13 with unmatched extra detection on GT crop; some are incomplete dataset labels e.g. 1494, 1264, 1265), wrong_classification 7, missed_char 3, mixed 8. 10/35 involve ١ misread as أ.
+- Character detector on GT plate crops: box recall 99.57% at IoU>=0.5 (2107/2116), 0 duplicate detections after dedup, 35 unmatched predicted boxes (false positives), median per-plate IoU 0.8736, 0 plates median IoU <0.5. Recall by conf: 0.10 0.9944, 0.25 0.9937, 0.40 0.9920.
+- Classifier on GT char crops (5% margin): 2090/2116 = 98.77%; errors mostly ١ (12) mostly misread as أ.
+- Conclusion on mAP50-95 0.7035: NOT the main cause of errors (box recall 99.57%, median IoU 0.87, missed_char 3/380, no_plate 0). Main causes: extra detections and ١->أ classification confusion. No retraining done.
+- Reading order verified on labelled plate `0001`: letters right-to-left + digits left-to-right = `سطن٧١٢٦`. Pipeline default changed to `char_order="egyptian"` with unit tests; `left_to_right`/`right_to_left` still selectable.
+- Streamlit real-upload test in browser with default DB: uploaded `0001.jpg` -> `success`, `سطن٧١٢٦`, record `66b58c58ad234077a7df8d426e58eda4` in `database/ealpr.db`, images in `data/app_images/`; History shows the record, Dashboard shows total 1 / success 1 / 100%.
+- Report: `reports/validation_eval/validation_summary.md` and `validation_eval.json`; sample images in `reports/validation_eval/samples/`.
+- Local checks: `pytest tests -q` -> 71 passed; `ruff check src tests app.py scripts` -> clean.
+- Still open: plate detector metrics JSON `epochs_ran` is still the wrong value 4 (needs real count from the Colab `results.csv`); real Telegram and Groq calls not yet tested (need `.env` secrets); final public Streamlit deploy.
+
 ## Blockers and next permitted task
-- Waiting for Notebook 04 (character classifier) output and local `models/ealpr_char_classifier_v1.pt` and `models/ealpr_char_classes.json`.
-- Install runtime models dependency (`pip install -r requirements.txt`) to load YOLO on CPU and test real inference on validation images.
-- Next steps after classifier weights: test pipeline on validation images, verify character ordering on labelled plates, then Gate E (Telegram + Groq real calls).
+- Gate E (real Telegram + Groq) waits for explicit `APPROVED` and local `.env` secrets set by the user.
+- Plate detector `epochs_ran` fix waits for the real epoch count from the Colab run.
+- Final public Streamlit deployment is the last step before submission (2026-12-29).

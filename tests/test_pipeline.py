@@ -51,25 +51,43 @@ def test_success_reads_plate_and_characters(settings):
     result = pipeline.run(IMAGE)
 
     assert result.status == "success"
-    assert result.plate_number == "أب١"
+    # boxes left to right: أ ب ١ -> egyptian order: letters right-to-left (ب أ), then digit ١
+    assert result.plate_number == "بأ١"
     assert result.overall_confidence is None
     assert result.warnings == []
     assert result.plate_bbox == PLATE.box
     assert result.plate_confidence == 0.95
     assert len(result.characters) == 3
-    assert [c.character for c in result.characters] == ["أ", "ب", "١"]
+    assert [c.character for c in result.characters] == ["ب", "أ", "١"]
     assert [c.position for c in result.characters] == [0, 1, 2]
     # plate box (20,30,180,70) with 5% margin -> crop (12,28,188,72)
     assert plate.calls == [IMAGE.size]
     assert chars.calls == [(176, 44)]
     assert classifier.crops == [(22, 27), (22, 27), (22, 27)]
-    # character box mapped back to original image coordinates
-    assert result.characters[0].box.to_list() == [22.0, 33.0, 42.0, 58.0]
+    # character box mapped back to original image coordinates (ب is the middle box)
+    assert result.characters[0].box.to_list() == [62.0, 33.0, 82.0, 58.0]
     assert result.plate_crop is not None and result.plate_crop.size == (176, 44)
     assert result.annotated_image is not None and result.annotated_image.size == IMAGE.size
 
 
+def test_egyptian_order_default_reads_letters_first_then_digits(settings):
+    # left to right: digit ١, digit ٢, letter أ, letter ب
+    boxes = [
+        det(10, 5, 30, 30, 0.9),
+        det(40, 5, 60, 30, 0.9),
+        det(90, 5, 110, 30, 0.9),
+        det(120, 5, 140, 30, 0.9),
+    ]
+    labels = [("١", 0.9), ("٢", 0.9), ("أ", 0.9), ("ب", 0.9)]
+    pipeline, _, _, _ = make_pipeline([PLATE], boxes, labels, settings)
+    result = pipeline.run(IMAGE)
+    # letters right-to-left (ب then أ), then digits left-to-right (١ then ٢)
+    assert result.plate_number == "بأ١٢"
+    assert [c.position for c in result.characters] == [0, 1, 2, 3]
+
+
 def test_characters_are_ordered_left_to_right(settings):
+    settings.char_order = "left_to_right"
     unordered = [CHAR_BOXES[2], CHAR_BOXES[0], CHAR_BOXES[1]]
     pipeline, _, _, _ = make_pipeline([PLATE], unordered, LABELS, settings)
     result = pipeline.run(IMAGE)
@@ -78,8 +96,7 @@ def test_characters_are_ordered_left_to_right(settings):
 
 def test_right_to_left_order_is_configurable(settings):
     settings.char_order = "right_to_left"
-    right_to_left_labels = [("١", 0.7), ("ب", 0.8), ("أ", 0.9)]
-    pipeline, _, _, _ = make_pipeline([PLATE], CHAR_BOXES, right_to_left_labels, settings)
+    pipeline, _, _, _ = make_pipeline([PLATE], CHAR_BOXES, LABELS, settings)
     result = pipeline.run(IMAGE)
     assert result.plate_number == "١بأ"
 
@@ -125,7 +142,7 @@ def test_low_classifier_confidence_returns_low_confidence(settings):
     pipeline, _, _, _ = make_pipeline([PLATE], CHAR_BOXES, labels, settings)
     result = pipeline.run(IMAGE)
     assert result.status == "low_confidence"
-    assert result.plate_number == "أب١"
+    assert result.plate_number == "بأ١"
     assert "low_character_confidence" in result.warnings
 
 

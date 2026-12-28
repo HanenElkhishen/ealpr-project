@@ -1,0 +1,17 @@
+{
+  "model": "char_classifier",
+  "artifact": "ealpr_char_classifier_v1.pt",
+  "weights_source": "/content/drive/MyDrive/ealpr_runs/char_classifier_v1_20261228_170443/weights/best.pt",
+  "metrics": {
+    "metrics/accuracy_top1": 0.9950658082962036,
+    "metrics/accuracy_top5": 0.9989035129547119,
+    "fitness": 0.9969846606254578
+  },
+  "epochs_ran": 18,
+  "top1": 0.9950658082962036,
+  "top5": 0.9989035129547119,
+  "ultralytics": "8.4.264",
+  "torch": "2.14.1+cu130",
+  "seed": 42,
+  "date": "2026-12-28T17:14:10"
+}

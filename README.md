@@ -33,3 +33,18 @@ Model files must be in `models/`: `ealpr_plate_detector_v1.pt`, `ealpr_char_dete
 if a file is missing.
 
 Uploaded images are stored in `data/app_images/` and records in `database/ealpr.db` (both ignored by Git).
+
+## Local `.env` values (never commit `.env`)
+
+```
+TELEGRAM_BOT_TOKEN=...            # from @BotFather
+TELEGRAM_ALLOWED_CHAT_IDS=...     # your numeric chat id(s), comma separated
+GROQ_API_KEY=...                  # from console.groq.com
+GROQ_MODEL=qwen/qwen3.8-27b
+GROQ_TIMEOUT_SECONDS=90
+GROQ_MAX_RETRIES=2
+```
+
+- Chat id: send any message to your bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and read `message.chat.id`.
+- Telegram bot uses long polling with stdlib `urllib`; no extra package is needed.
+- Groq is used only by the optional "AI Review with Groq" button on Read Plate, and only the plate crop is sent.

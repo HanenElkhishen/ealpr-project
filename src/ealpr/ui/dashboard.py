@@ -53,7 +53,7 @@ def render() -> None:
 3. **Plate crop**: selected plate box grown by {settings.crop_margin * 100:.0f}% margin.
 4. **Character detection** (`{settings.char_detector_file}`): one class `char`; character boxes are deduplicated when IoU ≥ {settings.char_dedup_iou}.
 5. **Character crop and classification** (`{settings.char_classifier_file}`): 27 classes (17 Arabic letters + 10 Arabic-Indic digits) from `ealpr_char_classes.json`.
-6. **Text reconstruction**: characters are ordered `{settings.char_order}` (verify this on labelled examples), then joined.
+6. **Text reconstruction**: characters are ordered `{settings.char_order}` (letters right-to-left, then digits left-to-right for Egyptian plates), then joined.
 7. **Status**: `success`, `low_confidence` (a character confidence is below {settings.char_cls_conf_threshold} or no characters were found), `no_plate`, or `error`. Every attempt is saved in SQLite with its image paths and timestamp.
 8. **AI Review (optional)**: Groq `{settings.groq_model}` reads only the plate crop as a second opinion. It never changes the YOLO result.
 """

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from PIL import Image, ImageDraw
 
 from ealpr.config import Settings
@@ -9,10 +11,30 @@ from ealpr.vision.character_classifier import CharacterClassifier
 from ealpr.vision.detections import Box, CharacterResult, Detection, PipelineResult
 from ealpr.vision.detectors import ObjectDetector
 
-_ORDER_KEYS = {
-    "left_to_right": lambda c: c.center_x,
-    "right_to_left": lambda c: -c.center_x,
-}
+_DIGITS = set("٠١٢٣٤٥٦٧٨٩0123456789")
+
+
+def order_characters(characters: list[CharacterResult], mode: str) -> list[CharacterResult]:
+    """Return characters in reading order with positions 0..n-1.
+
+    "egyptian" reads letters right-to-left (right block), then digits left-to-right.
+    "left_to_right" and "right_to_left" sort every character by box center x.
+    """
+    if mode == "right_to_left":
+        ordered = sorted(characters, key=lambda c: -c.box.center_x)
+    elif mode == "egyptian":
+        letters = sorted(
+            (c for c in characters if c.character not in _DIGITS),
+            key=lambda c: -c.box.center_x,
+        )
+        digits = sorted(
+            (c for c in characters if c.character in _DIGITS),
+            key=lambda c: c.box.center_x,
+        )
+        ordered = letters + digits
+    else:
+        ordered = sorted(characters, key=lambda c: c.box.center_x)
+    return [replace(item, position=index) for index, item in enumerate(ordered)]
 
 
 def expand_box(box: Box, margin: float, image_size: tuple[int, int]) -> tuple[int, int, int, int]:
@@ -123,8 +145,8 @@ class RecognitionPipeline:
                 annotated_image=draw_annotations(image, plate_box, []),
             )
 
-        order_key = _ORDER_KEYS.get(self.settings.char_order, _ORDER_KEYS["left_to_right"])
-        ordered = sorted(char_dets, key=lambda det: order_key(det.box))
+        # Classify crops from left to right so crop order is stable, then order the text.
+        ordered = sorted(char_dets, key=lambda det: det.box.center_x)
 
         characters: list[CharacterResult] = []
         for position, det in enumerate(ordered):
@@ -147,6 +169,7 @@ class RecognitionPipeline:
                 )
             )
 
+        characters = order_characters(characters, self.settings.char_order)
         plate_number = "".join(item.character for item in characters)
         low_confidence = any(
             item.confidence < self.settings.char_cls_conf_threshold for item in characters
