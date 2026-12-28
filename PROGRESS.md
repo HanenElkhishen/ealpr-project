@@ -1,10 +1,11 @@
 # Progress
 
 ## Current stage
-Not started. Next: understanding prompt, then Stage 0 questions.
+Understanding approved with corrections. Next: Stage 0 questions and setup.
 
 ## Completed
-- Project documents prepared.
+- Project documents prepared and pushed to GitHub.
+- Accuracy and overfitting protocol added.
 
 ## Decisions still needed
 - Submission date

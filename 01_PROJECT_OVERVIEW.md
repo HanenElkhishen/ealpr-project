@@ -134,3 +134,5 @@ The project is considered functionally complete when:
 - AI model: `MODEL_NAME = "qwen/qwen3.8-27b"`. It is vision-capable, can see the plate crop sent for review, and reviews the plate crop as a second opinion and explains structured results/statistics supplied by the app.
 - If several plates appear in one image, the MVP reads the highest-confidence plate and records a `multiple_plates_detected` warning.
 - Submission date, team owners per stage, and Groq free-tier model availability must be filled in before Stage 0 is approved.
+
+Accuracy priority: follow `05_ACCURACY_AND_OVERFITTING.md` for split discipline, early stopping, augmentation limits, metrics, and locked external testing.

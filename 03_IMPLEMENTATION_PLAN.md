@@ -125,7 +125,7 @@ Development environment: **Google Colab for YOLO training, VS Code on the local 
 - Build single-image Recognition page.
 - Build History and Record Details.
 - Build dashboard analytics and CSV export.
-- Build AI Assistant page.
+- Do not build the AI Assistant page yet; it is added in Stage 9 with its service.
 - Show integration status in the sidebar; no separate Settings page.
 - Connect pages only through application/service modules.
 
@@ -173,7 +173,7 @@ Development environment: **Google Colab for YOLO training, VS Code on the local 
 ### Stage 10 — External Testing and Evaluation
 
 **Tasks**
-- Collect a separate set of real vehicle/plate images.
+- Finalize and label the separate external test set that was collected early in parallel; do not start collecting it only now.
 - Manually verify the correct plate string for each image.
 - Keep this dataset separate from training and model selection.
 - Run the final pipeline and save predictions.
@@ -245,4 +245,6 @@ Each Colab training stage (2–4) is complete only when its artifact is download
 
 Cut order if time is tight: separate Analytics/Settings pages, extra charts, Telegram `/today`, AI free-text questions beyond the allowlist. Never cut the shared pipeline, history saving, Telegram photo flow, Groq AI Review/allowlist assistant, or ground-truth evaluation.
 
-Groq timeout policy: `GROQ_TIMEOUT_SECONDS=90`, `GROQ_MAX_RETRIES=2`, `reasoning_effort="none"`, `temperature=0.2`, and `max_completion_tokens=256`. Resize/compress the plate crop to at most 1280 px wide JPEG before base64 encoding. Retry only timeout/connection/5xx failures with short backoff; on `429`, respect `Retry-After` only if it is at most 60 seconds, otherwise return `rate_limited`. Never retry auth/model/validation errors. Save the YOLO record before calling Groq, show a spinner in Streamlit and a typing/interim message in Telegram, then update the same record with the Groq result.
+Groq timeout policy: `GROQ_TIMEOUT_SECONDS=90`, `GROQ_MAX_RETRIES=2`, `reasoning_effort="none"`, `temperature=0.2`, and `max_completion_tokens=256`. Resize/compress the plate crop to at most 1280 px wide JPEG before base64 encoding. Retry only timeout/connection/5xx failures with short backoff; on `429`, respect `Retry-After` only if it is at most 60 seconds, otherwise set `ai_status="rate_limited"` on the existing record; it is not a fifth record status. Never retry auth/model/validation errors. Save the YOLO record before calling Groq, show a spinner in Streamlit and a typing/interim message in Telegram, then update the same record with the Groq result.
+
+Accuracy priority: follow `05_ACCURACY_AND_OVERFITTING.md` for split discipline, early stopping, augmentation limits, metrics, and locked external testing.

@@ -4,7 +4,7 @@
 
 1. **One recognition core:** Streamlit and Telegram must call the same application service and inference pipeline.
 2. **Separation of concerns:** UI, integrations, business logic, model inference, and persistence must remain separate.
-3. **AI API is not the OCR engine:** the three computer-vision models perform plate recognition. The AI API Assistant only explains database-backed analytics.
+3. **AI API is not the primary OCR engine:** the three computer-vision models perform plate recognition. Groq only explains database-backed analytics and, on explicit request, reviews the plate crop as a separate second opinion.
 4. **Persist every attempt:** successful reads, no-plate results, and processing failures must be traceable.
 5. **No fabricated results:** metrics are calculated from stored records and verified ground truth.
 6. **Colab trains, VS Code runs:** train YOLO models in Google Colab, download the final artifacts to the local device, then develop/test/run in VS Code using local files and SQLite.
@@ -178,6 +178,7 @@ EALPR/
 │       ├── config.py
 │       ├── services/
 │       │   ├── recognition_service.py
+│       │   ├── record_service.py
 │       │   ├── analytics_service.py
 │       │   └── ai_assistant_service.py
 │       ├── vision/
@@ -281,4 +282,6 @@ The AI Assistant model is fixed as `qwen/qwen3.8-27b` (vision-capable). Intent r
 
 Telegram is allow-listed by chat ID during the demo and replies with the annotated image when available.
 
-Groq timeout policy: `GROQ_TIMEOUT_SECONDS=90`, `GROQ_MAX_RETRIES=2`, `reasoning_effort="none"`, `temperature=0.2`, and `max_completion_tokens=256`. Resize/compress the plate crop to at most 1280 px wide JPEG before base64 encoding. Retry only timeout/connection/5xx failures with short backoff; on `429`, respect `Retry-After` only if it is at most 60 seconds, otherwise return `rate_limited`. Never retry auth/model/validation errors. Save the YOLO record before calling Groq, show a spinner in Streamlit and a typing/interim message in Telegram, then update the same record with the Groq result.
+Groq timeout policy: `GROQ_TIMEOUT_SECONDS=90`, `GROQ_MAX_RETRIES=2`, `reasoning_effort="none"`, `temperature=0.2`, and `max_completion_tokens=256`. Resize/compress the plate crop to at most 1280 px wide JPEG before base64 encoding. Retry only timeout/connection/5xx failures with short backoff; on `429`, respect `Retry-After` only if it is at most 60 seconds, otherwise set `ai_status="rate_limited"` on the existing record; it is not a fifth record status. Never retry auth/model/validation errors. Save the YOLO record before calling Groq, show a spinner in Streamlit and a typing/interim message in Telegram, then update the same record with the Groq result.
+
+Accuracy priority: follow `05_ACCURACY_AND_OVERFITTING.md` for split discipline, early stopping, augmentation limits, metrics, and locked external testing.
