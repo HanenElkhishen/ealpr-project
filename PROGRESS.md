@@ -63,6 +63,8 @@ Gate C — training notebooks 02–04 (approved by user on 2026-12-28). Gate B a
 - Notebooks clone the repo from GitHub, so Gate B work is committed and pushed before Colab runs.
 
 ## Gate C — in progress (approved 2026-12-28)
+- Notebook 02 (plate detector) ran in Colab on T4. Actual metrics: Precision 0.9924, Recall 0.9907, mAP50 0.9895, mAP50-95 0.8986 (from `models/ealpr_plate_detector_v1_metrics.json`, run `plate_detector_v1_20261228_154141`). `models/ealpr_plate_detector_v1.pt` downloaded (6,493,418 bytes).
+- Bug found in the metrics export: `epochs_ran` used `len(results.curves)`, which counts metric keys (4), not epochs. Fixed in notebooks 02, 03, 04 with `colab_helpers.count_epochs(RUN / "results.csv")` (rows minus header). The local `ealpr_plate_detector_v1_metrics.json` still has `epochs_ran: 4` until the real epoch count from the run's `results.csv` is confirmed. No retraining, split and audit report unchanged.
 - User runs notebooks 02, 03, 04 in Colab with T4 GPU in this order: `02_train_plate_detector.ipynb`, `03_train_char_detector.ipynb`, `04_train_char_classifier.ipynb`.
 - Required artifacts in local `models/`: `ealpr_plate_detector_v1.pt`, `ealpr_char_detector_v1.pt`, `ealpr_char_classifier_v1.pt`, `ealpr_char_classes.json`, and the three `*_metrics.json` files.
 - Do not regenerate the split; `plate_splits.csv` and audit report stay exactly as pushed.

@@ -114,6 +114,25 @@ def test_index_prefixed_classifier_folders_sort_in_json_order():
     ch.assert_classifier_classes(dict(enumerate(dirs)), classes)
 
 
+def test_count_epochs_reads_results_csv_rows(tmp_path):
+    ch = load_helpers()
+    csv = tmp_path / "results.csv"
+    csv.write_text("epoch,metric\n1,0.5\n2,0.7\n3,0.8\n", encoding="utf-8")
+    assert ch.count_epochs(csv) == 3
+    assert ch.count_epochs(tmp_path / "missing.csv") is None
+
+
+def test_notebooks_count_epochs_from_results_csv():
+    for name in (
+        "02_train_plate_detector.ipynb",
+        "03_train_char_detector.ipynb",
+        "04_train_char_classifier.ipynb",
+    ):
+        src = _notebook_source(name)
+        assert 'ch.count_epochs(RUN / "results.csv")' in src, name
+        assert "len(results.curves)" not in src, name
+
+
 def _notebook_source(name: str) -> str:
     nb = json.loads((ROOT / "notebooks" / name).read_text(encoding="utf-8"))
     return "\n".join("".join(c["source"]) for c in nb["cells"])

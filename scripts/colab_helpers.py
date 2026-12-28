@@ -184,6 +184,15 @@ def assert_classifier_classes(model_names, expected_classes: list[str]) -> None:
         )
 
 
+def count_epochs(results_csv: Path | str) -> int | None:
+    """Count completed epochs from an Ultralytics results.csv (header row excluded)."""
+    path = Path(results_csv)
+    if not path.exists():
+        return None
+    rows = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    return max(len(rows) - 1, 0)
+
+
 def rebuild_datasets(
     dataset_root: Path,
     work_dir: Path = WORK_DIR,
